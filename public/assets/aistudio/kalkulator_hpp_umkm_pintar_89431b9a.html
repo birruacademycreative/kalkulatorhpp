@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kalkulator HPP UMKM Pintar</title>
+    <!-- Menggunakan Tailwind CSS untuk tampilan rapi, modern, dan responsif di HP -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Plus Jakarta Sans agar sangat mudah dibaca -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Ikon Lucide untuk visual yang jelas -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Menyembunyikan panah input number agar lebih bersih di HP */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        /* Desain Dropdown Modern & Ramah Sentuhan HP */
+        select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23059669' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.85rem center;
+            background-size: 1.15rem;
+            padding-right: 2.6rem !important;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        select:hover {
+            border-color: #10b981;
+            background-color: #ffffff;
+        }
+        select:focus {
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+        }
+        select optgroup {
+            font-weight: 700;
+            color: #065f46;
+            background-color: #ecfdf5;
+            padding: 6px;
+        }
+        select option {
+            font-weight: 500;
+            color: #1e293b;
+            background-color: #ffffff;
+            padding: 8px;
+        }
+        /* Animasi halus untuk perpindahan tab dan notifikasi */
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-28 select-none">
+
+    <!-- HEADER APLIKASI (Sticky di atas layar HP) -->
+    <header class="bg-emerald-600 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-white/20 p-2 rounded-xl">
+                    <i data-lucide="calculator" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">CatatModal UMKM</h1>
+                    <p class="text-xs text-emerald-100">Hitung HPP & Untung Jadi Gampang</p>
+                </div>
+            </div>
+            <button onclick="bukaModalBantuan()" class="bg-emerald-700 hover:bg-emerald-800 active:scale-95 transition p-2 rounded-xl flex items-center gap-1 text-xs font-semibold">
+                <i data-lucide="help-circle" class="w-4 h-4"></i>
+                <span>Cara Pakai</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- NOTIFIKASI TOAST (Pengganti alert() yang ramah di HP) -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden w-[90%] max-w-md">
+        <div id="toast-content" class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-medium border border-slate-700">
+            <i id="toast-icon" data-lucide="check-circle" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+            <span id="toast-msg">Berhasil disimpan!</span>
+        </div>
+    </div>
+
+    <!-- KONTEN UTAMA (Dibatasi max-w-lg agar nyaman seperti aplikasi Android/iOS) -->
+    <main class="max-w-lg mx-auto px-4 pt-4">
+
+        <!-- ========================================== -->
+        <!-- MENU 1: DATA MASTER BAHAN                  -->
+        <!-- ========================================== -->
+        <section id="tab-bahan" class="fade-in space-y-4">
+            <!-- Kartu Panduan Singkat -->
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-3">
+                <i data-lucide="lightbulb" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                <div class="space-y-2 flex-1">
+                    <p class="text-xs text-amber-900 leading-relaxed">
+                        <b>Tips:</b> Masukkan harga belanja Anda di sini. Jika harga bahan naik di pasar, cukup <b>Ubah Harga</b> di sini, maka semua resep otomatis ikut berubah!
+                    </p>
+                    <div id="banner-hapus-demo" class="pt-1 border-t border-amber-200/70 flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-amber-800 font-medium">Ingin mulai dari kosong?</span>
+                        <button type="button" onclick="bukaModalHapusDemo()" class="bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold text-[11px] px-2.5 py-1 rounded-lg flex items-center gap-1 transition">
+                            <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                            <span>Hapus Data Demo</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Tambah Bahan Besar -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="bukaFormBahan()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition text-white font-bold py-3.5 px-3 rounded-2xl shadow-sm flex items-center justify-center gap-1.5 text-sm">
+                    <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
+                    <span>+ Bahan Mentah</span>
+                </button>
+                <button onclick="bukaFormBahanJadi()" class="bg-teal-700 hover:bg-teal-800 active:scale-[0.99] transition text-white font-bold py-3.5 px-3 rounded-2xl shadow-sm flex items-center justify-center gap-1.5 text-sm">
+                    <i data-lucide="flask-conical" class="w-4 h-4 shrink-0"></i>
+                    <span>+ Resep Bahan Jadi</span>
+                </button>
+            </div>
+
+            <!-- Pencarian Bahan -->
+            <div class="relative">
+                <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="cari-bahan" oninput="renderDaftarBahan()" placeholder="Cari nama bahan (misal: tepung, ayam)..." 
+                    class="w-full bg-white border border-slate-200 rounded-2xl pl-11 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <!-- Daftar Bahan -->
+            <div id="list-bahan" class="space-y-3">
+                <!-- Item bahan akan dirender lewat JavaScript -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MENU 2: RESEP / PRODUK                     -->
+        <!-- ========================================== -->
+        <section id="tab-resep" class="hidden fade-in space-y-4">
+            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 flex items-start gap-3">
+                <i data-lucide="chef-hat" class="w-5 h-5 text-blue-600 shrink-0 mt-0.5"></i>
+                <p class="text-xs text-blue-900 leading-relaxed">
+                    Buat daftar produk jualan Anda dan masukkan takaran bahannya. Modal (HPP) akan dihitung otomatis dari harga bahan terbaru.
+                </p>
+            </div>
+
+            <button onclick="bukaFormResep()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition text-white font-bold py-3.5 px-4 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-base">
+                <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                <span>+ Buat Resep / Produk Baru</span>
+            </button>
+
+            <!-- Daftar Resep Produk -->
+            <div id="list-resep" class="space-y-3.5">
+                <!-- Kartu resep akan dirender lewat JavaScript -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MENU 3: KALKULATOR HPP & HARGA JUAL        -->
+        <!-- ========================================== -->
+        <section id="tab-kalkulator" class="hidden fade-in space-y-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1.5">1. Pilih Produk yang Mau Dihitung</label>
+                    <select id="pilih-produk-kalkulator" onchange="hitungKalkulator()" class="w-full bg-gradient-to-b from-white to-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-3.5 text-base font-bold text-slate-800 shadow-xs focus:outline-none focus:border-emerald-500">
+                        <!-- Opsi produk dari resep -->
+                    </select>
+                </div>
+
+                <!-- Rincian Modal HPP Otomatis -->
+                <div id="hasil-hpp-box" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2">
+                    <div class="flex justify-between text-xs text-slate-500">
+                        <span>Total Modal 1 Resep (<span id="kalk-porsi">0</span> porsi)</span>
+                        <span id="kalk-modal-total" class="font-semibold text-slate-700">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-1 border-t border-slate-200">
+                        <span class="text-sm font-bold text-slate-700">Modal HPP per 1 Porsi/Pcs:</span>
+                        <span id="kalk-hpp-satuan" class="text-lg font-extrabold text-emerald-700">Rp 0</span>
+                    </div>
+                </div>
+
+                <!-- Biaya Tambahan Opsional (Gas, Kemasan, Listrik) -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">2. Biaya Kemasan / Gas per Porsi (Opsional)</label>
+                    <p class="text-xs text-slate-500 mb-1.5">Misal: plastik, stiker, gas, minyak goreng tambahan</p>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">Rp</span>
+                        <input type="text" inputmode="numeric" id="kalk-biaya-lain" value="0" oninput="formatInputRibuan(this); hitungKalkulator()" placeholder="0"
+                            class="w-full bg-white border border-slate-300 rounded-xl pl-10 pr-4 py-3 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Total HPP Final -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex justify-between items-center">
+                    <div>
+                        <span class="text-xs font-semibold text-emerald-800 block">Total Modal Bersih / Porsi</span>
+                        <span class="text-[11px] text-emerald-600">(Bahan + Kemasan/Gas)</span>
+                    </div>
+                    <span id="kalk-hpp-final" class="text-xl font-extrabold text-emerald-700">Rp 0</span>
+                </div>
+
+                <!-- Pilihan Mode Hitung Harga Jual -->
+                <div class="pt-2 border-t border-slate-200">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">3. Mau Untung / Hitung Pakai Cara Apa?</label>
+                    <div class="grid grid-cols-3 gap-1.5 mb-3">
+                        <button type="button" id="btn-mode-persen" onclick="setModeUntung('persen')" class="py-2.5 px-2 rounded-xl text-[11px] font-bold border-2 border-emerald-600 bg-emerald-600 text-white transition leading-tight">
+                            Untung (%)
+                        </button>
+                        <button type="button" id="btn-mode-kunci-hpp" onclick="setModeUntung('kunci-hpp')" class="py-2.5 px-2 rounded-xl text-[11px] font-bold border-2 border-slate-200 bg-white text-slate-600 transition leading-tight">
+                            Kunci HPP (%)
+                        </button>
+                        <button type="button" id="btn-mode-rupiah" onclick="setModeUntung('rupiah')" class="py-2.5 px-2 rounded-xl text-[11px] font-bold border-2 border-slate-200 bg-white text-slate-600 transition leading-tight">
+                            Harga Manual
+                        </button>
+                    </div>
+
+                    <!-- Input Persen Keuntungan -->
+                    <div id="input-mode-persen" class="space-y-2">
+                        <div class="flex gap-2">
+                            <button type="button" onclick="setPersenCepat(30)" class="flex-1 py-2 bg-slate-100 hover:bg-emerald-100 text-slate-700 font-bold text-xs rounded-lg border border-slate-200">30%</button>
+                            <button type="button" onclick="setPersenCepat(50)" class="flex-1 py-2 bg-slate-100 hover:bg-emerald-100 text-slate-700 font-bold text-xs rounded-lg border border-slate-200">50%</button>
+                            <button type="button" onclick="setPersenCepat(100)" class="flex-1 py-2 bg-slate-100 hover:bg-emerald-100 text-slate-700 font-bold text-xs rounded-lg border border-slate-200">100% (2x Lipat)</button>
+                        </div>
+                        <div class="relative">
+                            <input type="number" id="kalk-persen-untung" value="50" oninput="hitungKalkulator()"
+                                class="w-full bg-white border border-slate-300 rounded-xl pl-4 pr-10 py-3 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold">%</span>
+                        </div>
+                    </div>
+
+                    <!-- Input Kunci Persentase HPP dari Harga Jual -->
+                    <div id="input-mode-kunci-hpp" class="hidden space-y-2">
+                        <p class="text-xs text-slate-500">Tentukan porsi modal HPP dari harga jual (misal <b>45%</b> berarti modalnya 45% dari harga jual):</p>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="setTargetHppCepat(35)" class="flex-1 py-2 bg-slate-100 hover:bg-emerald-100 text-slate-700 font-bold text-xs rounded-lg border border-slate-200">HPP 35%</button>
+                            <button type="button" onclick="setTargetHppCepat(45)" class="flex-1 py-2 bg-slate-100 hover:bg-emerald-100 text-slate-700 font-bold text-xs rounded-lg border border-slate-200">HPP 45%</button>
+                            <button type="button" onclick="setTargetHppCepat(50)" class="flex-1 py-2 bg-slate-100 hover:bg-emerald-100 text-slate-700 font-bold text-xs rounded-lg border border-slate-200">HPP 50%</button>
+                        </div>
+                        <div class="relative">
+                            <input type="number" step="any" min="1" max="99" id="kalk-target-hpp-persen" value="45" oninput="hitungKalkulator()"
+                                class="w-full bg-white border border-slate-300 rounded-xl pl-4 pr-10 py-3 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold">%</span>
+                        </div>
+                        <p id="info-rasio-hpp" class="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-3 py-1.5 rounded-lg">
+                            Modal HPP: 45% • Keuntungan kotor: 55% dari harga jual
+                        </p>
+                    </div>
+
+                    <!-- Input Harga Jual Manual -->
+                    <div id="input-mode-rupiah" class="hidden">
+                        <label class="text-xs text-slate-500 block mb-1">Masukkan rencana harga jual Anda:</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">Rp</span>
+                            <input type="text" inputmode="numeric" id="kalk-harga-manual" value="15.000" oninput="formatInputRibuan(this); hitungKalkulator()"
+                                class="w-full bg-white border border-slate-300 rounded-xl pl-10 pr-4 py-3 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KARTU HASIL REKOMENDASI HARGA JUAL -->
+            <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-5 shadow-lg space-y-4">
+                <div class="flex items-center justify-between border-b border-white/20 pb-3">
+                    <div>
+                        <p class="text-xs text-emerald-100 uppercase tracking-wider font-semibold">Saran Harga Jual / Porsi</p>
+                        <h2 id="hasil-harga-jual" class="text-3xl font-extrabold mt-0.5">Rp 0</h2>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-2xl">
+                        <i data-lucide="badge-dollar-sign" class="w-8 h-8 text-white"></i>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div class="bg-black/15 rounded-xl p-3">
+                        <span class="text-xs text-emerald-100 block">Laba Kotor / Porsi</span>
+                        <span id="hasil-untung-rp" class="text-base font-bold text-amber-300">Rp 0</span>
+                    </div>
+                    <div class="bg-black/15 rounded-xl p-3">
+                        <span class="text-xs text-emerald-100 block">Persentase Laba Kotor</span>
+                        <span id="hasil-untung-persen" class="text-base font-bold text-white">0%</span>
+                    </div>
+                </div>
+
+                <div id="peringatan-rugi" class="hidden bg-rose-500 text-white text-xs font-bold p-3 rounded-xl flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>
+                    <span>Awas Rugi! Harga jual lebih kecil dari modal HPP.</span>
+                </div>
+
+                <!-- Tombol Simpan ke Daftar Harga Jual -->
+                <button type="button" onclick="simpanKeDaftarJual()" class="w-full bg-white hover:bg-emerald-50 active:scale-[0.99] text-emerald-800 font-extrabold py-3.5 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 text-sm transition">
+                    <i data-lucide="bookmark-check" class="w-5 h-5 text-emerald-600"></i>
+                    <span>Simpan ke Daftar Harga Jual</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MENU 4: DAFTAR HARGA JUAL PRODUK           -->
+        <!-- ========================================== -->
+        <section id="tab-daftar-jual" class="hidden fade-in space-y-4">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-start gap-3">
+                <i data-lucide="tags" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+                <p class="text-xs text-emerald-900 leading-relaxed">
+                    Daftar harga jual resmi produk Anda. Jika ada <b>kenaikan harga bahan baku</b> di Data Bahan, kartu produk di bawah otomatis memberi tanda peringatan agar Anda bisa menyesuaikan harga jual.
+                </p>
+            </div>
+
+            <!-- Banner Notifikasi Global Jika Ada HPP Berubah -->
+            <div id="banner-notif-hpp-berubah" class="hidden bg-amber-500 text-white rounded-2xl p-3.5 shadow-sm flex items-start gap-3">
+                <i data-lucide="bell-ring" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                <div class="text-xs leading-relaxed">
+                    <p class="font-extrabold text-sm">Perhatian: Ada Perubahan Modal HPP!</p>
+                    <p id="teks-notif-hpp-berubah" class="mt-0.5 text-amber-50">Beberapa produk mengalami perubahan harga bahan baku sejak harga jual disimpan.</p>
+                </div>
+            </div>
+
+            <!-- List Daftar Harga Jual -->
+            <div id="list-daftar-jual" class="space-y-3.5">
+                <!-- Item daftar harga jual akan dirender via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- NAVIGASI BAWAH (BOTTOM BAR MOBILE-FIRST)   -->
+    <!-- ========================================== -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30 shadow-[0_-4px_15px_rgba(0,0,0,0.05)]">
+        <div class="max-w-lg mx-auto grid grid-cols-4 h-20">
+            <button onclick="gantiTab('bahan')" id="nav-bahan" class="flex flex-col items-center justify-center gap-1 text-emerald-600 font-bold transition">
+                <div class="p-1.5 rounded-xl bg-emerald-50" id="nav-icon-bahan">
+                    <i data-lucide="package" class="w-5 h-5"></i>
+                </div>
+                <span class="text-[11px]">1. Bahan</span>
+            </button>
+
+            <button onclick="gantiTab('resep')" id="nav-resep" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+                <div class="p-1.5 rounded-xl" id="nav-icon-resep">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                </div>
+                <span class="text-[11px]">2. Resep</span>
+            </button>
+
+            <button onclick="gantiTab('kalkulator')" id="nav-kalkulator" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+                <div class="p-1.5 rounded-xl" id="nav-icon-kalkulator">
+                    <i data-lucide="calculator" class="w-5 h-5"></i>
+                </div>
+                <span class="text-[11px]">3. Hitung</span>
+            </button>
+
+            <button onclick="gantiTab('daftar-jual')" id="nav-daftar-jual" class="relative flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+                <span id="badge-nav-jual" class="hidden absolute top-2 right-4 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white"></span>
+                <div class="p-1.5 rounded-xl" id="nav-icon-daftar-jual">
+                    <i data-lucide="tags" class="w-5 h-5"></i>
+                </div>
+                <span class="text-[11px]">4. Harga Jual</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- MODAL FORM TAMBAH / EDIT BAHAN             -->
+    <!-- ========================================== -->
+    <div id="modal-bahan" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="judul-modal-bahan" class="text-lg font-extrabold text-slate-800">Tambah Bahan Baku</h3>
+                <button onclick="tutupModalBahan()" class="p-2 bg-slate-100 rounded-full text-slate-500 hover:bg-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-bahan" onsubmit="simpanBahan(event)" class="space-y-4">
+                <input type="hidden" id="bahan-id">
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Nama Bahan</label>
+                    <input type="text" id="bahan-nama" required placeholder="Contoh: Tepung Terigu / Kain Katun / Jasa Jahit"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Jenis Satuan Beli (Semua Usaha)</label>
+                    <select id="bahan-tipe-satuan" onchange="updatePreviewSatuanBahan()" class="w-full bg-gradient-to-b from-white to-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-3.5 text-sm font-semibold text-slate-800 shadow-xs focus:outline-none focus:border-emerald-500">
+                        <optgroup label="🥘 Kuliner & Sembako (Berat & Cairan)">
+                            <option value="kg">Kilogram (kg) ➔ Otomatis jadi Gram</option>
+                            <option value="ons">Ons (100 gr) ➔ Otomatis jadi Gram</option>
+                            <option value="liter">Liter (L) ➔ Otomatis jadi Mililiter (ml)</option>
+                            <option value="gram">Langsung Gram (gr)</option>
+                            <option value="ml">Langsung Mililiter (ml)</option>
+                        </optgroup>
+                        <optgroup label="🧵 Penjahit, Konveksi & Bangunan (Panjang)">
+                            <option value="meter">Meter (m) ➔ Otomatis jadi Centimeter (cm)</option>
+                            <option value="yard">Yard (1 yard = 91,44 cm) ➔ Jadi cm</option>
+                            <option value="cm">Langsung Centimeter (cm)</option>
+                            <option value="roll">Roll / Gulungan (Benang/Pita/Stiker)</option>
+                        </optgroup>
+                        <optgroup label="📦 Satuan Jumlah, Grosir & Kerajinan">
+                            <option value="pcs">Pcs / Biji / Bungkus / Butir</option>
+                            <option value="potong">Potong (Ayam/Daging/Kain)</option>
+                            <option value="lusin">Lusin (12 pcs) ➔ Otomatis jadi Pcs</option>
+                            <option value="kodi">Kodi (20 pcs) ➔ Otomatis jadi Pcs</option>
+                            <option value="rim">Rim (500 lembar) ➔ Otomatis jadi Lembar</option>
+                            <option value="lembar">Lembar / Helai (Kertas/Plastik/Kain)</option>
+                        </optgroup>
+                        <optgroup label="💇‍♀️ Jasa, Salon, Laundry & Tenaga Kerja">
+                            <option value="jam">Jam Kerja / Sewa Alat ➔ Otomatis jadi Menit</option>
+                            <option value="layanan">Paket Jasa / Sesi / Sekali Pakai</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Jumlah Beli</label>
+                        <input type="number" step="any" id="bahan-jumlah-beli" required value="1" oninput="updatePreviewSatuanBahan()"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <span id="label-satuan-beli" class="text-xs text-slate-500 mt-1 block">Contoh: 1 kg atau 7 potong</span>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Total Harga Beli</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">Rp</span>
+                            <input type="text" inputmode="numeric" id="bahan-harga-beli" required placeholder="20.000" oninput="formatInputRibuan(this); updatePreviewSatuanBahan()"
+                                class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-9 pr-3 py-3 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kotak Penjelasan Otomatis untuk Emak-Emak -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 space-y-1">
+                    <span class="text-xs font-bold text-emerald-800 uppercase tracking-wide">Hitungan Otomatis Satuan Terkecil:</span>
+                    <p id="preview-konversi-bahan" class="text-sm font-extrabold text-emerald-700">
+                        Harga 1 gram = Rp 0
+                    </p>
+                    <p id="preview-detail-konversi" class="text-xs text-emerald-600">
+                        Isi jumlah dan harga beli di atas untuk melihat harga satuan terkecilnya.
+                    </p>
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="tutupModalBahan()" class="flex-1 py-3.5 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
+                        Batal
+                    </button>
+                    <button type="submit" class="flex-2 w-2/3 py-3.5 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md">
+                        Simpan Bahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL FORM RESEP BAHAN JADI (OLAHAN)       -->
+    <!-- ========================================== -->
+    <div id="modal-bahan-jadi" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 id="judul-modal-bahan-jadi" class="text-lg font-extrabold text-slate-800">Buat Resep Bahan Jadi</h3>
+                    <p class="text-xs text-slate-500">Contoh: Gula Cair, Adonan Dasar, Saus Racikan</p>
+                </div>
+                <button onclick="tutupModalBahanJadi()" class="p-2 bg-slate-100 rounded-full text-slate-500 hover:bg-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-bahan-jadi" onsubmit="simpanBahanJadi(event)" class="space-y-4">
+                <input type="hidden" id="bj-id">
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Nama Bahan Jadi</label>
+                    <input type="text" id="bj-nama" required placeholder="Contoh: Gula Cair / Saus Sambal Racik"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+
+                <!-- Komposisi Bahan Penyusun Bahan Jadi -->
+                <div class="border-t border-slate-200 pt-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-bold text-slate-700">Bahan Penyusunnya:</label>
+                        <button type="button" onclick="tambahBarisBahanJadi()" class="text-xs bg-teal-100 text-teal-800 hover:bg-teal-200 font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Bahan
+                        </button>
+                    </div>
+                    <div id="container-komposisi-bj" class="space-y-2.5">
+                        <!-- Baris bahan penyusun dirender via JS -->
+                    </div>
+                </div>
+
+                <!-- Hasil Jadi & Satuan -->
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-3">
+                    <label class="block text-sm font-bold text-slate-700">Total Hasil Jadi Setelah Dimasak / Diracik:</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-slate-500 block mb-1">Jumlah Hasil Jadi</label>
+                            <input type="number" step="any" id="bj-hasil-jumlah" required placeholder="1200" oninput="hitungLiveBahanJadi()"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-bold focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-500 block mb-1">Satuan Hasil</label>
+                            <select id="bj-hasil-satuan" onchange="hitungLiveBahanJadi()" class="w-full bg-gradient-to-b from-white to-slate-50 border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800 shadow-xs focus:outline-none focus:border-teal-500">
+                                <option value="ml">Mililiter (ml)</option>
+                                <option value="gram">Gram (gr)</option>
+                                <option value="pcs">Pcs / Potong</option>
+                                <option value="cm">Centimeter (cm)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kotak Ringkasan HPP Bahan Jadi -->
+                <div class="bg-teal-50 border border-teal-200 rounded-2xl p-4 space-y-1.5">
+                    <div class="flex justify-between text-xs text-teal-800">
+                        <span>Total Modal Semua Bahan Penyusun:</span>
+                        <span id="live-total-bj" class="font-bold">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-1.5 border-t border-teal-200">
+                        <span class="text-sm font-bold text-teal-900">HPP Bahan Jadi per 1 <span id="live-satuan-bj">ml</span>:</span>
+                        <span id="live-hpp-bj" class="text-lg font-extrabold text-teal-700">Rp 0</span>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="tutupModalBahanJadi()" class="flex-1 py-3.5 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
+                        Batal
+                    </button>
+                    <button type="submit" class="w-2/3 py-3.5 rounded-xl font-bold text-white bg-teal-700 hover:bg-teal-800 shadow-md">
+                        Simpan Bahan Jadi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL FORM TAMBAH / EDIT RESEP PRODUK      -->
+    <!-- ========================================== -->
+    <div id="modal-resep" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="judul-modal-resep" class="text-lg font-extrabold text-slate-800">Buat Resep Produk</h3>
+                <button onclick="tutupModalResep()" class="p-2 bg-slate-100 rounded-full text-slate-500 hover:bg-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-resep" onsubmit="simpanResep(event)" class="space-y-4">
+                <input type="hidden" id="resep-id">
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Nama Produk Jualan</label>
+                    <input type="text" id="resep-nama" required placeholder="Contoh: Ayam Goreng Kremes / Donat Kentang"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">1 Resep Jadi Berapa Porsi / Potong?</label>
+                    <input type="number" id="resep-porsi" required min="1" value="1" oninput="hitungLiveModalResep()"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <span class="text-xs text-slate-500 mt-1 block">Isi <b>1</b> jika takaran bahan di bawah untuk 1 porsi. Isi misal <b>10</b> jika 1 adonan jadi 10 kue.</span>
+                </div>
+
+                <!-- Bagian Tambah Komposisi Bahan -->
+                <div class="border-t border-slate-200 pt-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-sm font-bold text-slate-700">Komposisi Resep:</label>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="tambahBarisBahanResep('', '', 'mentah')" class="text-xs bg-emerald-100 text-emerald-800 hover:bg-emerald-200 font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Bahan Mentah
+                            </button>
+                            <button type="button" onclick="tambahBarisBahanResep('', '', 'jadi')" class="text-xs bg-teal-100 text-teal-800 hover:bg-teal-200 font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                                <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> Bahan Jadi
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="container-bahan-resep" class="space-y-2.5">
+                        <!-- Baris pilihan bahan & takaran akan muncul di sini -->
+                    </div>
+                </div>
+
+                <!-- Ringkasan Live HPP di Form Resep -->
+                <div class="bg-slate-800 text-white rounded-2xl p-4 space-y-1.5">
+                    <div class="flex justify-between text-xs text-slate-300">
+                        <span>Total Modal Semua Bahan:</span>
+                        <span id="live-total-resep" class="font-bold text-white">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-1.5 border-t border-slate-700">
+                        <span class="text-sm font-semibold text-emerald-300">Modal HPP per 1 Porsi:</span>
+                        <span id="live-hpp-resep" class="text-xl font-extrabold text-emerald-400">Rp 0</span>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="tutupModalResep()" class="flex-1 py-3.5 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
+                        Batal
+                    </button>
+                    <button type="submit" class="w-2/3 py-3.5 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md">
+                        Simpan Resep
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL BANTUAN / CARA PAKAI UNTUK PEMULA    -->
+    <!-- ========================================== -->
+    <div id="modal-bantuan" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[85vh] overflow-y-auto fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-extrabold text-slate-800">Cara Pakai Aplikasi</h3>
+                <button onclick="tutupModalBantuan()" class="p-2 bg-slate-100 rounded-full text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-600 leading-relaxed">
+                <div class="bg-emerald-50 p-3 rounded-xl">
+                    <p class="font-bold text-emerald-800">Langkah 1: Isi Data Bahan</p>
+                    <p class="text-xs mt-1">Masukkan belanjaan Anda. Misal beli <b>Tepung 1 kg harga Rp 20.000</b>, aplikasi otomatis menghitung <b>1 gram = Rp 20</b>. Beli <b>Ayam 7 potong Rp 70.000</b>, otomatis jadi <b>1 potong = Rp 10.000</b>.</p>
+                </div>
+                <div class="bg-blue-50 p-3 rounded-xl">
+                    <p class="font-bold text-blue-800">Langkah 2: Buat Resep Produk</p>
+                    <p class="text-xs mt-1">Pilih bahan-bahan yang dipakai untuk membuat 1 produk (misal pakai tepung 200 gram, ayam 1 potong). Modal HPP langsung ketahuan!</p>
+                </div>
+                <div class="bg-amber-50 p-3 rounded-xl">
+                    <p class="font-bold text-amber-800">Langkah 3: Hitung Harga Jual</p>
+                    <p class="text-xs mt-1">Pilih produk di menu <b>Hitung Jual</b>, tambahkan biaya kemasan/gas, lalu tentukan mau ambil untung berapa persen atau rupiah.</p>
+                </div>
+                <div class="bg-slate-100 p-3 rounded-xl">
+                    <p class="font-bold text-slate-800">Kalau Harga Bahan Naik?</p>
+                    <p class="text-xs mt-1">Cukup klik tombol <b>Ubah Harga</b> di menu <b>Data Bahan</b>. Semua HPP resep otomatis ikut menyesuaikan tanpa perlu ketik ulang resep!</p>
+                </div>
+            </div>
+            <button onclick="tutupModalBantuan()" class="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl">
+                Siap, Saya Mengerti!
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL KONFIRMASI HAPUS DATA DEMO / RESET   -->
+    <!-- ========================================== -->
+    <div id="modal-hapus-demo" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 fade-in text-center">
+            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <div class="space-y-1.5">
+                <h3 class="text-lg font-extrabold text-slate-800">Hapus Semua Data Contoh?</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    Semua data bahan dan resep contoh akan dikosongkan agar Anda bisa langsung mengisi data usaha Anda sendiri dari nol.
+                </p>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="tutupModalHapusDemo()" class="flex-1 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 text-sm">
+                    Batal
+                </button>
+                <button type="button" onclick="konfirmasiHapusDataDemo()" class="flex-1 py-3 rounded-xl font-bold text-white bg-rose-600 hover:bg-rose-700 text-sm shadow-sm">
+                    Ya, Kosongkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- LOGIKA JAVASCRIPT & PENYIMPANAN OTOMATIS   -->
+    <!-- ========================================== -->
+    <script>
+        // --- 1. DATA DEFAULT (CONTOH AWAL AGAR PENGGUNA LANGSUNG PAHAM) ---
+        const defaultBahan = [
+            {
+                id: 'b1',
+                nama: 'Tepung Terigu',
+                tipeSatuan: 'kg',
+                jumlahBeli: 1,
+                hargaBeli: 20000,
+                satuanKecil: 'gram',
+                faktorKonversi: 1000, // 1 kg = 1000 gram
+                hargaSatuanKecil: 20 // 20000 / 1000 = Rp 20 / gram
+            },
+            {
+                id: 'b2',
+                nama: 'Ayam Segar',
+                tipeSatuan: 'potong',
+                jumlahBeli: 7,
+                hargaBeli: 70000,
+                satuanKecil: 'potong',
+                faktorKonversi: 1,
+                hargaSatuanKecil: 10000 // 70000 / 7 = Rp 10.000 / potong
+            },
+            {
+                id: 'b3',
+                nama: 'Minyak Goreng',
+                tipeSatuan: 'liter',
+                jumlahBeli: 1,
+                hargaBeli: 18000,
+                satuanKecil: 'ml',
+                faktorKonversi: 1000, // 1 liter = 1000 ml
+                hargaSatuanKecil: 18 // Rp 18 / ml
+            },
+            {
+                id: 'b4',
+                nama: 'Bumbu Marinasi & Kremes',
+                tipeSatuan: 'pcs',
+                jumlahBeli: 1,
+                hargaBeli: 5000,
+                satuanKecil: 'pcs',
+                faktorKonversi: 1,
+                hargaSatuanKecil: 5000
+            }
+        ];
+
+        const defaultResep = [
+            {
+                id: 'r1',
+                nama: 'Ayam Goreng Kremes (1 Porsi)',
+                porsi: 1,
+                komposisi: [
+                    { bahanId: 'b2', takaran: 1 },    // 1 potong ayam = Rp 10.000
+                    { bahanId: 'b1', takaran: 50 },   // 50 gram tepung = Rp 1.000
+                    { bahanId: 'b3', takaran: 100 },  // 100 ml minyak = Rp 1.800
+                    { bahanId: 'b4', takaran: 0.2 }   // 0.2 bungkus bumbu = Rp 1.000
+                ]
+            }
+        ];
+
+        // State Aplikasi (Disimpan di LocalStorage HP agar tidak hilang saat ditutup)
+        const tersimpanBahan = localStorage.getItem('umkm_bahan');
+        const tersimpanResep = localStorage.getItem('umkm_resep');
+        const tersimpanDaftarJual = localStorage.getItem('umkm_daftar_jual');
+        let daftarBahan = tersimpanBahan !== null ? JSON.parse(tersimpanBahan) : defaultBahan;
+        let daftarResep = tersimpanResep !== null ? JSON.parse(tersimpanResep) : defaultResep;
+        let daftarHargaJual = tersimpanDaftarJual !== null ? JSON.parse(tersimpanDaftarJual) : [];
+        let modeUntung = 'persen'; // 'persen', 'kunci-hpp', atau 'rupiah'
+        function formatRupiah(angka) {
+            if (isNaN(angka) || angka === null) return 'Rp 0';
+            // Jika angka punya desimal kecil (misal Rp 12,5), tampilkan maks 2 desimal
+            const pembulatan = Math.round(angka * 100) / 100;
+            return 'Rp ' + pembulatan.toLocaleString('id-ID', {
+                minimumFractionDigits: pembulatan % 1 !== 0 ? 1 : 0,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Format otomatis titik pemisah ribuan saat mengetik nominal harga
+        function formatInputRibuan(input) {
+            let angkaStr = input.value.replace(/[^0-9]/g, '');
+            if (!angkaStr) {
+                input.value = '';
+                return;
+            }
+            input.value = parseInt(angkaStr, 10).toLocaleString('id-ID');
+        }
+
+        // Mengambil nilai angka murni dari input yang bertitik ribuan
+        function parseAngkaRibuan(nilaiStr) {
+            if (!nilaiStr) return 0;
+            const bersih = String(nilaiStr).replace(/\./g, '').replace(/[^0-9]/g, '');
+            return parseFloat(bersih) || 0;
+        }
+
+        // Mengambil harga satuan terkecil terkini (baik bahan mentah maupun bahan jadi)
+        function getHargaSatuanTerkecilBahan(bahan) {
+            if (!bahan) return 0;
+            if (bahan.isBahanJadi) {
+                let totalModalPenyusun = 0;
+                (bahan.komposisi || []).forEach(item => {
+                    const bMentah = daftarBahan.find(b => b.id === item.bahanId);
+                    if (bMentah && !bMentah.isBahanJadi) {
+                        totalModalPenyusun += getHargaSatuanTerkecilBahan(bMentah) * item.takaran;
+                    }
+                });
+                return bahan.hasilJadi > 0 ? (totalModalPenyusun / bahan.hasilJadi) : 0;
+            }
+            return bahan.hargaSatuanKecil || 0;
+        }
+
+        function simpanKeStorage() {
+            localStorage.setItem('umkm_bahan', JSON.stringify(daftarBahan));
+            localStorage.setItem('umkm_resep', JSON.stringify(daftarResep));
+            localStorage.setItem('umkm_daftar_jual', JSON.stringify(daftarHargaJual));
+            cekNotifikasiPerubahanHpp();
+        }
+
+        function tampilkanToast(pesan, tipe = 'sukses') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+            
+            toastMsg.textContent = pesan;
+            if (tipe === 'hapus') {
+                toastIcon.setAttribute('data-lucide', 'trash-2');
+                toastIcon.className = 'w-5 h-5 text-rose-400 shrink-0';
+            } else {
+                toastIcon.setAttribute('data-lucide', 'check-circle');
+                toastIcon.className = 'w-5 h-5 text-emerald-400 shrink-0';
+            }
+            lucide.createIcons();
+            
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2500);
+        }
+
+        // --- 3. NAVIGASI TAB MENU ---
+        function gantiTab(namaTab) {
+            const tabs = ['bahan', 'resep', 'kalkulator', 'daftar-jual'];
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const navBtn = document.getElementById(`nav-${t}`);
+                const navIcon = document.getElementById(`nav-icon-${t}`);
+                
+                if (t === namaTab) {
+                    section.classList.remove('hidden');
+                    navBtn.classList.remove('text-slate-400', 'font-semibold');
+                    navBtn.classList.add('text-emerald-600', 'font-bold');
+                    navIcon.classList.add('bg-emerald-50');
+                } else {
+                    section.classList.add('hidden');
+                    navBtn.classList.add('text-slate-400', 'font-semibold');
+                    navBtn.classList.remove('text-emerald-600', 'font-bold');
+                    navIcon.classList.remove('bg-emerald-50');
+                }
+            });
+
+            if (namaTab === 'resep') renderDaftarResep();
+            if (namaTab === 'kalkulator') muatOpsiKalkulator();
+            if (namaTab === 'daftar-jual') renderDaftarHargaJual();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- 4. LOGIKA DATA MASTER BAHAN & KONVERSI SATUAN TERKECIL ---
+        function getInfoKonversi(tipeSatuan) {
+            switch (tipeSatuan) {
+                // Kuliner & Berat/Volume
+                case 'kg': return { satuanKecil: 'gram', faktor: 1000, labelBeli: 'kg' };
+                case 'ons': return { satuanKecil: 'gram', faktor: 100, labelBeli: 'ons' };
+                case 'liter': return { satuanKecil: 'ml', faktor: 1000, labelBeli: 'liter' };
+                case 'gram': return { satuanKecil: 'gram', faktor: 1, labelBeli: 'gram' };
+                case 'ml': return { satuanKecil: 'ml', faktor: 1, labelBeli: 'ml' };
+                
+                // Penjahit, Konveksi & Panjang
+                case 'meter': return { satuanKecil: 'cm', faktor: 100, labelBeli: 'meter' };
+                case 'yard': return { satuanKecil: 'cm', faktor: 91.44, labelBeli: 'yard' };
+                case 'cm': return { satuanKecil: 'cm', faktor: 1, labelBeli: 'cm' };
+                case 'roll': return { satuanKecil: 'roll', faktor: 1, labelBeli: 'roll' };
+                
+                // Satuan Jumlah, Grosir & Percetakan/Kerajinan
+                case 'pcs': return { satuanKecil: 'pcs', faktor: 1, labelBeli: 'pcs' };
+                case 'potong': return { satuanKecil: 'potong', faktor: 1, labelBeli: 'potong' };
+                case 'lusin': return { satuanKecil: 'pcs', faktor: 12, labelBeli: 'lusin' };
+                case 'kodi': return { satuanKecil: 'pcs', faktor: 20, labelBeli: 'kodi' };
+                case 'rim': return { satuanKecil: 'lembar', faktor: 500, labelBeli: 'rim' };
+                case 'lembar': return { satuanKecil: 'lembar', faktor: 1, labelBeli: 'lembar' };
+                
+                // Jasa, Tenaga Kerja & Waktu
+                case 'jam': return { satuanKecil: 'menit', faktor: 60, labelBeli: 'jam' };
+                case 'layanan': return { satuanKecil: 'layanan', faktor: 1, labelBeli: 'layanan' };
+                
+                default: return { satuanKecil: 'pcs', faktor: 1, labelBeli: 'pcs' };
+            }
+        }
+
+        function updatePreviewSatuanBahan() {
+            const tipe = document.getElementById('bahan-tipe-satuan').value;
+            const jumlahBeli = parseFloat(document.getElementById('bahan-jumlah-beli').value) || 0;
+            const hargaBeli = parseAngkaRibuan(document.getElementById('bahan-harga-beli').value);
+            
+            const info = getInfoKonversi(tipe);
+            const totalSatuanTerkecil = jumlahBeli * info.faktor;
+            const hargaPerSatuanTerkecil = totalSatuanTerkecil > 0 ? (hargaBeli / totalSatuanTerkecil) : 0;
+
+            document.getElementById('label-satuan-beli').textContent = `Satuan beli: ${info.labelBeli}`;
+            document.getElementById('preview-konversi-bahan').textContent = 
+                `Harga 1 ${info.satuanKecil} = ${formatRupiah(hargaPerSatuanTerkecil)}`;
+            
+            if (jumlahBeli > 0 && hargaBeli > 0) {
+                document.getElementById('preview-detail-konversi').textContent = 
+                    `Dari pembelian ${jumlahBeli} ${info.labelBeli} (${totalSatuanTerkecil.toLocaleString('id-ID')} ${info.satuanKecil}) seharga ${formatRupiah(hargaBeli)}.`;
+            } else {
+                document.getElementById('preview-detail-konversi').textContent = 
+                    `Isi jumlah dan harga beli di atas untuk melihat hitungan otomatis.`;
+            }
+        }
+
+        function bukaFormBahan(id = null) {
+            const modal = document.getElementById('modal-bahan');
+            const form = document.getElementById('form-bahan');
+            form.reset();
+
+            if (id) {
+                const bahan = daftarBahan.find(b => b.id === id);
+                if (bahan) {
+                    document.getElementById('judul-modal-bahan').textContent = 'Ubah Harga / Data Bahan';
+                    document.getElementById('bahan-id').value = bahan.id;
+                    document.getElementById('bahan-nama').value = bahan.nama;
+                    document.getElementById('bahan-tipe-satuan').value = bahan.tipeSatuan;
+                    document.getElementById('bahan-jumlah-beli').value = bahan.jumlahBeli;
+                    document.getElementById('bahan-harga-beli').value = Math.round(bahan.hargaBeli).toLocaleString('id-ID');
+                }
+            } else {
+                document.getElementById('judul-modal-bahan').textContent = 'Tambah Bahan Baru';
+                document.getElementById('bahan-id').value = '';
+                document.getElementById('bahan-jumlah-beli').value = 1;
+            }
+
+            updatePreviewSatuanBahan();
+            modal.classList.remove('hidden');
+        }
+
+        function tutupModalBahan() {
+            document.getElementById('modal-bahan').classList.add('hidden');
+        }
+
+        function simpanBahan(e) {
+            e.preventDefault();
+            const id = document.getElementById('bahan-id').value;
+            const nama = document.getElementById('bahan-nama').value.trim();
+            const tipeSatuan = document.getElementById('bahan-tipe-satuan').value;
+            const jumlahBeli = parseFloat(document.getElementById('bahan-jumlah-beli').value);
+            const hargaBeli = parseAngkaRibuan(document.getElementById('bahan-harga-beli').value);
+
+            if (jumlahBeli <= 0 || hargaBeli < 0) {
+                tampilkanToast('Jumlah beli harus lebih dari 0!', 'hapus');
+                return;
+            }
+
+            const info = getInfoKonversi(tipeSatuan);
+            const totalSatuanTerkecil = jumlahBeli * info.faktor;
+            const hargaSatuanKecil = hargaBeli / totalSatuanTerkecil;
+
+            const dataBaru = {
+                id: id || 'b_' + Date.now(),
+                nama,
+                tipeSatuan,
+                jumlahBeli,
+                hargaBeli,
+                satuanKecil: info.satuanKecil,
+                faktorKonversi: info.faktor,
+                hargaSatuanKecil
+            };
+
+            if (id) {
+                const index = daftarBahan.findIndex(b => b.id === id);
+                if (index !== -1) daftarBahan[index] = dataBaru;
+                const jumlahTerdampak = hitungProdukTerdampakHpp();
+                if (jumlahTerdampak > 0) {
+                    tampilkanToast(`Harga diupdate! Ada ${jumlahTerdampak} produk di Daftar Jual yang HPP-nya berubah.`);
+                } else {
+                    tampilkanToast('Harga bahan diperbarui! HPP resep otomatis ikut update.');
+                }
+            } else {
+                daftarBahan.unshift(dataBaru);
+                tampilkanToast('Bahan baru berhasil ditambahkan!');
+            }
+
+            simpanKeStorage();
+            renderDaftarBahan();
+            tutupModalBahan();
+        }
+
+        function hapusBahan(id) {
+            // Cek apakah bahan sedang dipakai di resep produk atau resep bahan jadi
+            const dipakaiDiResep = daftarResep.some(r => r.komposisi.some(k => k.bahanId === id));
+            const dipakaiDiBahanJadi = daftarBahan.some(b => b.isBahanJadi && (b.komposisi || []).some(k => k.bahanId === id));
+            if (dipakaiDiResep || dipakaiDiBahanJadi) {
+                tampilkanToast('Bahan ini sedang dipakai di Resep! Hapus dulu dari resep.', 'hapus');
+                return;
+            }
+
+            daftarBahan = daftarBahan.filter(b => b.id !== id);
+            simpanKeStorage();
+            renderDaftarBahan();
+            tampilkanToast('Bahan berhasil dihapus.', 'hapus');
+        }
+
+        function renderDaftarBahan() {
+            const container = document.getElementById('list-bahan');
+            const kataKunci = document.getElementById('cari-bahan').value.toLowerCase();
+            
+            const hasilFilter = daftarBahan.filter(b => b.nama.toLowerCase().includes(kataKunci));
+
+            if (hasilFilter.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-white rounded-2xl border border-dashed border-slate-300">
+                        <p class="text-slate-400 text-sm">Belum ada data bahan ditemukan.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = hasilFilter.map(bahan => {
+                const hargaSatuanKecil = getHargaSatuanTerkecilBahan(bahan);
+
+                if (bahan.isBahanJadi) {
+                    const totalModalOlahan = hargaSatuanKecil * bahan.hasilJadi;
+                    const rincianPenyusun = (bahan.komposisi || []).map(k => {
+                        const bPenyusun = daftarBahan.find(x => x.id === k.bahanId);
+                        return bPenyusun ? `${bPenyusun.nama} (${k.takaran} ${bPenyusun.satuanKecil})` : '';
+                    }).filter(Boolean).join(' + ');
+
+                    return `
+                    <div class="bg-white rounded-2xl p-4 shadow-xs border-2 border-teal-200 flex flex-col gap-3">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="bg-teal-100 text-teal-800 text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase">Bahan Jadi</span>
+                                    <h3 class="font-bold text-base text-slate-800">${bahan.nama}</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">
+                                    Hasil: <b>${bahan.hasilJadi.toLocaleString('id-ID')} ${bahan.satuanKecil}</b> (Modal total: <b>${formatRupiah(totalModalOlahan)}</b>)
+                                </p>
+                                <p class="text-[11px] text-teal-700 mt-0.5">Komposisi: ${rincianPenyusun}</p>
+                            </div>
+                            <div class="bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-xl text-right shrink-0">
+                                <span class="text-[10px] font-bold text-teal-700 uppercase block">HPP Bahan Jadi</span>
+                                <span class="text-sm font-extrabold text-teal-800">${formatRupiah(hargaSatuanKecil)} <span class="text-xs font-normal">/ ${bahan.satuanKecil}</span></span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-2 pt-2 border-t border-slate-100">
+                            <button onclick="bukaFormBahanJadi('${bahan.id}')" class="flex-1 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                <span>Ubah Takaran Bahan Jadi</span>
+                            </button>
+                            <button onclick="hapusBahan('${bahan.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center transition" title="Hapus Bahan Jadi">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    `;
+                }
+
+                const info = getInfoKonversi(bahan.tipeSatuan);
+                return `
+                <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 flex flex-col gap-3">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <h3 class="font-bold text-base text-slate-800">${bahan.nama}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Beli: <b>${bahan.jumlahBeli} ${info.labelBeli}</b> seharga <b>${formatRupiah(bahan.hargaBeli)}</b>
+                            </p>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl text-right shrink-0">
+                            <span class="text-[10px] font-bold text-emerald-700 uppercase block">Harga Pokok</span>
+                            <span class="text-sm font-extrabold text-emerald-700">${formatRupiah(hargaSatuanKecil)} <span class="text-xs font-normal">/ ${bahan.satuanKecil}</span></span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2 pt-2 border-t border-slate-100">
+                        <button onclick="bukaFormBahan('${bahan.id}')" class="flex-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            <span>Ubah Harga / Edit</span>
+                        </button>
+                        <button onclick="hapusBahan('${bahan.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center transition" title="Hapus Bahan">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // --- 4B. LOGIKA RESEP BAHAN JADI (BAHAN OLAHAN) ---
+        function bukaFormBahanJadi(id = null) {
+            const bahanMentahList = daftarBahan.filter(b => !b.isBahanJadi);
+            if (bahanMentahList.length === 0) {
+                tampilkanToast('Tambahkan Bahan Mentah dulu sebelum membuat Bahan Jadi!', 'hapus');
+                return;
+            }
+
+            const modal = document.getElementById('modal-bahan-jadi');
+            const container = document.getElementById('container-komposisi-bj');
+            container.innerHTML = '';
+
+            if (id) {
+                const bj = daftarBahan.find(b => b.id === id && b.isBahanJadi);
+                if (bj) {
+                    document.getElementById('judul-modal-bahan-jadi').textContent = 'Edit Resep Bahan Jadi';
+                    document.getElementById('bj-id').value = bj.id;
+                    document.getElementById('bj-nama').value = bj.nama;
+                    document.getElementById('bj-hasil-jumlah').value = bj.hasilJadi;
+                    document.getElementById('bj-hasil-satuan').value = bj.satuanKecil;
+                    (bj.komposisi || []).forEach(k => tambahBarisBahanJadi(k.bahanId, k.takaran));
+                }
+            } else {
+                document.getElementById('judul-modal-bahan-jadi').textContent = 'Buat Resep Bahan Jadi';
+                document.getElementById('bj-id').value = '';
+                document.getElementById('bj-nama').value = '';
+                document.getElementById('bj-hasil-jumlah').value = '';
+                document.getElementById('bj-hasil-satuan').value = 'ml';
+                tambahBarisBahanJadi();
+            }
+
+            hitungLiveBahanJadi();
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function tutupModalBahanJadi() {
+            document.getElementById('modal-bahan-jadi').classList.add('hidden');
+        }
+
+        function tambahBarisBahanJadi(selectedId = '', takaranVal = '') {
+            const container = document.getElementById('container-komposisi-bj');
+            const rowId = 'bj_row_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            const bahanMentahList = daftarBahan.filter(b => !b.isBahanJadi);
+
+            const opsi = bahanMentahList.map(b =>
+                `<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${b.nama} (${formatRupiah(getHargaSatuanTerkecilBahan(b))}/${b.satuanKecil})</option>`
+            ).join('');
+
+            const div = document.createElement('div');
+            div.id = rowId;
+            div.className = 'bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2';
+            div.innerHTML = `
+                <div class="flex gap-2 items-center">
+                    <select onchange="updateSatuanBarisBJ('${rowId}')" class="select-bj-bahan w-full bg-gradient-to-b from-white to-slate-50 border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800 shadow-xs focus:outline-none focus:border-teal-500">
+                        ${opsi}
+                    </select>
+                    <button type="button" onclick="hapusBarisBahanJadi('${rowId}')" class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg shrink-0">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-500 font-medium">Takaran:</span>
+                    <input type="number" step="any" required value="${takaranVal}" oninput="hitungLiveBahanJadi()" placeholder="0"
+                        class="input-bj-takaran w-28 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <span class="label-bj-satuan text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md">gram</span>
+                    <span class="subtotal-bj-row text-xs font-bold text-slate-600 ml-auto">Rp 0</span>
+                </div>
+            `;
+            container.appendChild(div);
+            updateSatuanBarisBJ(rowId);
+            lucide.createIcons();
+        }
+
+        function updateSatuanBarisBJ(rowId) {
+            const row = document.getElementById(rowId);
+            if (!row) return;
+            const bId = row.querySelector('.select-bj-bahan').value;
+            const b = daftarBahan.find(x => x.id === bId);
+            if (b) {
+                row.querySelector('.label-bj-satuan').textContent = b.satuanKecil;
+            }
+            hitungLiveBahanJadi();
+        }
+
+        function hapusBarisBahanJadi(rowId) {
+            const container = document.getElementById('container-komposisi-bj');
+            if (container.children.length <= 1) {
+                tampilkanToast('Minimal harus ada 1 bahan penyusun!', 'hapus');
+                return;
+            }
+            document.getElementById(rowId).remove();
+            hitungLiveBahanJadi();
+        }
+
+        function hitungLiveBahanJadi() {
+            const container = document.getElementById('container-komposisi-bj');
+            const hasilJumlah = parseFloat(document.getElementById('bj-hasil-jumlah').value) || 0;
+            const hasilSatuan = document.getElementById('bj-hasil-satuan').value;
+            let totalModal = 0;
+
+            Array.from(container.children).forEach(row => {
+                const bId = row.querySelector('.select-bj-bahan').value;
+                const takaran = parseFloat(row.querySelector('.input-bj-takaran').value) || 0;
+                const b = daftarBahan.find(x => x.id === bId);
+                if (b) {
+                    const sub = getHargaSatuanTerkecilBahan(b) * takaran;
+                    totalModal += sub;
+                    row.querySelector('.subtotal-bj-row').textContent = formatRupiah(sub);
+                }
+            });
+
+            const hppPerSatuan = hasilJumlah > 0 ? (totalModal / hasilJumlah) : 0;
+            document.getElementById('live-total-bj').textContent = formatRupiah(totalModal);
+            document.getElementById('live-satuan-bj').textContent = hasilSatuan;
+            document.getElementById('live-hpp-bj').textContent = formatRupiah(hppPerSatuan);
+        }
+
+        function simpanBahanJadi(e) {
+            e.preventDefault();
+            const id = document.getElementById('bj-id').value;
+            const nama = document.getElementById('bj-nama').value.trim();
+            const hasilJadi = parseFloat(document.getElementById('bj-hasil-jumlah').value);
+            const satuanKecil = document.getElementById('bj-hasil-satuan').value;
+            const container = document.getElementById('container-komposisi-bj');
+
+            if (hasilJadi <= 0) {
+                tampilkanToast('Jumlah hasil jadi harus lebih dari 0!', 'hapus');
+                return;
+            }
+
+            const komposisi = [];
+            let totalModal = 0;
+            Array.from(container.children).forEach(row => {
+                const bahanId = row.querySelector('.select-bj-bahan').value;
+                const takaran = parseFloat(row.querySelector('.input-bj-takaran').value) || 0;
+                const b = daftarBahan.find(x => x.id === bahanId);
+                if (b && takaran > 0) {
+                    komposisi.push({ bahanId, takaran });
+                    totalModal += getHargaSatuanTerkecilBahan(b) * takaran;
+                }
+            });
+
+            if (komposisi.length === 0) {
+                tampilkanToast('Isi takaran bahan penyusun minimal lebih dari 0!', 'hapus');
+                return;
+            }
+
+            const dataBJ = {
+                id: id || 'bj_' + Date.now(),
+                nama,
+                isBahanJadi: true,
+                komposisi,
+                hasilJadi,
+                satuanKecil,
+                hargaSatuanKecil: totalModal / hasilJadi
+            };
+
+            if (id) {
+                const idx = daftarBahan.findIndex(b => b.id === id);
+                if (idx !== -1) daftarBahan[idx] = dataBJ;
+                const jumlahTerdampak = hitungProdukTerdampakHpp();
+                if (jumlahTerdampak > 0) {
+                    tampilkanToast(`Bahan jadi diupdate! ${jumlahTerdampak} produk di Daftar Jual perlu dicek.`);
+                } else {
+                    tampilkanToast('Resep bahan jadi berhasil diperbarui!');
+                }
+            } else {
+                daftarBahan.unshift(dataBJ);
+                tampilkanToast('Resep bahan jadi berhasil ditambahkan!');
+            }
+
+            simpanKeStorage();
+            renderDaftarBahan();
+            tutupModalBahanJadi();
+        }
+
+        // --- 5. LOGIKA RESEP & PRODUK (HPP OTOMATIS MENGIKUTI MASTER BAHAN) ---
+        function hitungTotalModalResep(resep) {
+            let total = 0;
+            resep.komposisi.forEach(item => {
+                const bahan = daftarBahan.find(b => b.id === item.bahanId);
+                if (bahan) {
+                    total += getHargaSatuanTerkecilBahan(bahan) * item.takaran;
+                }
+            });
+            return total;
+        }
+
+        function renderDaftarResep() {
+            const container = document.getElementById('list-resep');
+
+            if (daftarResep.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-white rounded-2xl border border-dashed border-slate-300">
+                        <p class="text-slate-400 text-sm">Belum ada resep produk. Klik tombol di atas untuk membuat.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = daftarResep.map(resep => {
+                const totalModal = hitungTotalModalResep(resep);
+                const hppPerPorsi = resep.porsi > 0 ? (totalModal / resep.porsi) : 0;
+
+                // Buat ringkasan bahan yang dipakai
+                const listKomposisiHTML = resep.komposisi.map(item => {
+                    const bahan = daftarBahan.find(b => b.id === item.bahanId);
+                    if (!bahan) return '';
+                    const subtotal = getHargaSatuanTerkecilBahan(bahan) * item.takaran;
+                    const badgeJadi = bahan.isBahanJadi ? `<span class="text-[10px] bg-teal-100 text-teal-800 font-bold px-1.5 py-0.5 rounded">Bahan Jadi</span> ` : '';
+                    return `
+                        <div class="flex justify-between text-xs text-slate-600 py-1 border-b border-slate-100 last:border-0">
+                            <span>• ${badgeJadi}${bahan.nama} (${item.takaran} ${bahan.satuanKecil})</span>
+                            <span class="font-semibold text-slate-700">${formatRupiah(subtotal)}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 space-y-3">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <h3 class="font-extrabold text-base text-slate-800">${resep.nama}</h3>
+                            <span class="inline-block bg-slate-100 text-slate-600 text-xs font-semibold px-2.5 py-0.5 rounded-lg mt-1">
+                                Hasil: ${resep.porsi} Porsi / Pcs
+                            </span>
+                        </div>
+                        <div class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-right shrink-0 shadow-xs">
+                            <span class="text-[10px] text-emerald-100 uppercase block font-semibold">Modal HPP / Porsi</span>
+                            <span class="text-base font-extrabold">${formatRupiah(hppPerPorsi)}</span>
+                        </div>
+                    </div>
+
+                    <!-- Rincian Bahan Otomatis -->
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase mb-1">Rincian Bahan (Update Otomatis):</p>
+                        ${listKomposisiHTML || '<p class="text-xs text-slate-400">Tidak ada bahan</p>'}
+                        <div class="flex justify-between text-xs font-bold text-slate-800 pt-2 mt-1 border-t border-slate-200">
+                            <span>Total Modal 1 Resep:</span>
+                            <span>${formatRupiah(totalModal)}</span>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Aksi -->
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="lanjutHitungJual('${resep.id}')" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="calculator" class="w-4 h-4"></i>
+                            <span>Hitung Harga Jual</span>
+                        </button>
+                        <button onclick="bukaFormResep('${resep.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1 transition">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            <span>Edit</span>
+                        </button>
+                        <button onclick="hapusResep('${resep.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function bukaFormResep(id = null) {
+            if (daftarBahan.length === 0) {
+                tampilkanToast('Isi Data Bahan dulu sebelum membuat resep!', 'hapus');
+                gantiTab('bahan');
+                return;
+            }
+
+            const modal = document.getElementById('modal-resep');
+            const container = document.getElementById('container-bahan-resep');
+            container.innerHTML = '';
+
+            if (id) {
+                const resep = daftarResep.find(r => r.id === id);
+                if (resep) {
+                    document.getElementById('judul-modal-resep').textContent = 'Edit Resep Produk';
+                    document.getElementById('resep-id').value = resep.id;
+                    document.getElementById('resep-nama').value = resep.nama;
+                    document.getElementById('resep-porsi').value = resep.porsi;
+                    
+                    resep.komposisi.forEach(item => {
+                        const b = daftarBahan.find(x => x.id === item.bahanId);
+                        tambahBarisBahanResep(item.bahanId, item.takaran, b && b.isBahanJadi ? 'jadi' : 'mentah');
+                    });
+                }
+            } else {
+                document.getElementById('judul-modal-resep').textContent = 'Buat Resep Produk Baru';
+                document.getElementById('resep-id').value = '';
+                document.getElementById('resep-nama').value = '';
+                document.getElementById('resep-porsi').value = 1;
+                tambahBarisBahanResep('', '', 'mentah'); // Tambah 1 baris kosong awal
+            }
+
+            hitungLiveModalResep();
+            modal.classList.remove('hidden');
+        }
+
+        function tutupModalResep() {
+            document.getElementById('modal-resep').classList.add('hidden');
+        }
+
+        function tambahBarisBahanResep(selectedBahanId = '', takaranValue = '', jenisFilter = 'mentah') {
+            const container = document.getElementById('container-bahan-resep');
+            const listBahanSesuai = daftarBahan.filter(b => jenisFilter === 'jadi' ? b.isBahanJadi : !b.isBahanJadi);
+
+            if (listBahanSesuai.length === 0) {
+                tampilkanToast(jenisFilter === 'jadi' ? 'Belum ada Resep Bahan Jadi! Buat dulu di menu Data Bahan.' : 'Belum ada Bahan Mentah!', 'hapus');
+                return;
+            }
+
+            const rowId = 'row_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            const opsiBahan = listBahanSesuai.map(b => 
+                `<option value="${b.id}" ${b.id === selectedBahanId ? 'selected' : ''}>${b.nama} (${formatRupiah(getHargaSatuanTerkecilBahan(b))}/${b.satuanKecil})</option>`
+            ).join('');
+
+            const isJadi = jenisFilter === 'jadi';
+            const div = document.createElement('div');
+            div.id = rowId;
+            div.className = `${isJadi ? 'bg-teal-50/60 border-teal-200' : 'bg-slate-50 border-slate-200'} p-3 rounded-xl border space-y-2 relative`;
+            div.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${isJadi ? 'bg-teal-100 text-teal-800' : 'bg-emerald-100 text-emerald-800'}">
+                        ${isJadi ? '🧪 Bahan Jadi (Olahan)' : '📦 Bahan Mentah'}
+                    </span>
+                </div>
+                <div class="flex gap-2 items-center">
+                    <select onchange="updateSatuanBarisResep('${rowId}')" class="select-bahan-resep w-full bg-gradient-to-b from-white to-slate-50 border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800 shadow-xs focus:outline-none focus:border-emerald-500">
+                        ${opsiBahan}
+                    </select>
+                    <button type="button" onclick="hapusBarisBahanResep('${rowId}')" class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg shrink-0">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-500 font-medium">Pakai berapa:</span>
+                    <input type="number" step="any" required value="${takaranValue}" oninput="hitungLiveModalResep()" placeholder="0"
+                        class="input-takaran-resep w-28 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <span class="label-satuan-resep text-xs font-bold ${isJadi ? 'text-teal-800 bg-teal-100' : 'text-emerald-700 bg-emerald-50'} px-2.5 py-1 rounded-md">gram</span>
+                    <span class="subtotal-baris-resep text-xs font-bold text-slate-600 ml-auto">Rp 0</span>
+                </div>
+            `;
+
+            container.appendChild(div);
+            updateSatuanBarisResep(rowId);
+            lucide.createIcons();
+        }
+
+        function updateSatuanBarisResep(rowId) {
+            const row = document.getElementById(rowId);
+            if (!row) return;
+            const bahanId = row.querySelector('.select-bahan-resep').value;
+            const bahan = daftarBahan.find(b => b.id === bahanId);
+            if (bahan) {
+                row.querySelector('.label-satuan-resep').textContent = bahan.satuanKecil;
+            }
+            hitungLiveModalResep();
+        }
+
+        function hapusBarisBahanResep(rowId) {
+            const container = document.getElementById('container-bahan-resep');
+            if (container.children.length <= 1) {
+                tampilkanToast('Minimal harus ada 1 bahan dalam resep!', 'hapus');
+                return;
+            }
+            document.getElementById(rowId).remove();
+            hitungLiveModalResep();
+        }
+
+        function hitungLiveModalResep() {
+            const container = document.getElementById('container-bahan-resep');
+            const porsi = parseFloat(document.getElementById('resep-porsi').value) || 1;
+            let totalModal = 0;
+
+            Array.from(container.children).forEach(row => {
+                const bahanId = row.querySelector('.select-bahan-resep').value;
+                const takaran = parseFloat(row.querySelector('.input-takaran-resep').value) || 0;
+                const bahan = daftarBahan.find(b => b.id === bahanId);
+                
+                if (bahan) {
+                    const subtotal = getHargaSatuanTerkecilBahan(bahan) * takaran;
+                    totalModal += subtotal;
+                    row.querySelector('.subtotal-baris-resep').textContent = formatRupiah(subtotal);
+                }
+            });
+
+            const hppPerPorsi = porsi > 0 ? (totalModal / porsi) : 0;
+            document.getElementById('live-total-resep').textContent = formatRupiah(totalModal);
+            document.getElementById('live-hpp-resep').textContent = formatRupiah(hppPerPorsi);
+        }
+
+        function simpanResep(e) {
+            e.preventDefault();
+            const id = document.getElementById('resep-id').value;
+            const nama = document.getElementById('resep-nama').value.trim();
+            const porsi = parseFloat(document.getElementById('resep-porsi').value) || 1;
+            const container = document.getElementById('container-bahan-resep');
+
+            const komposisi = [];
+            Array.from(container.children).forEach(row => {
+                const bahanId = row.querySelector('.select-bahan-resep').value;
+                const takaran = parseFloat(row.querySelector('.input-takaran-resep').value) || 0;
+                if (bahanId && takaran > 0) {
+                    komposisi.push({ bahanId, takaran });
+                }
+            });
+
+            if (komposisi.length === 0) {
+                tampilkanToast('Masukkan takaran bahan minimal lebih dari 0!', 'hapus');
+                return;
+            }
+
+            const dataResep = {
+                id: id || 'r_' + Date.now(),
+                nama,
+                porsi,
+                komposisi
+            };
+
+            if (id) {
+                const idx = daftarResep.findIndex(r => r.id === id);
+                if (idx !== -1) daftarResep[idx] = dataResep;
+                const jumlahTerdampak = hitungProdukTerdampakHpp();
+                if (jumlahTerdampak > 0) {
+                    tampilkanToast(`Resep diupdate! Cek perubahan HPP di menu 4. Harga Jual.`);
+                } else {
+                    tampilkanToast('Resep produk berhasil diperbarui!');
+                }
+            } else {
+                daftarResep.unshift(dataResep);
+                tampilkanToast('Resep produk baru berhasil disimpan!');
+            }
+
+            simpanKeStorage();
+            renderDaftarResep();
+            tutupModalResep();
+        }
+
+        function hapusResep(id) {
+            daftarResep = daftarResep.filter(r => r.id !== id);
+            simpanKeStorage();
+            renderDaftarResep();
+            tampilkanToast('Resep berhasil dihapus.', 'hapus');
+        }
+
+        // --- 6. LOGIKA KALKULATOR HPP & HARGA JUAL ---
+        function lanjutHitungJual(resepId) {
+            gantiTab('kalkulator');
+            const select = document.getElementById('pilih-produk-kalkulator');
+            select.value = resepId;
+            hitungKalkulator();
+        }
+
+        function muatOpsiKalkulator() {
+            const select = document.getElementById('pilih-produk-kalkulator');
+            const nilaiSebelumnya = select.value;
+
+            if (daftarResep.length === 0) {
+                select.innerHTML = '<option value="">-- Belum ada resep produk --</option>';
+                hitungKalkulator();
+                return;
+            }
+
+            select.innerHTML = daftarResep.map(r => 
+                `<option value="${r.id}">${r.nama}</option>`
+            ).join('');
+
+            if (nilaiSebelumnya && daftarResep.some(r => r.id === nilaiSebelumnya)) {
+                select.value = nilaiSebelumnya;
+            }
+
+            hitungKalkulator();
+        }
+
+        function setModeUntung(mode) {
+            modeUntung = mode;
+            const btnPersen = document.getElementById('btn-mode-persen');
+            const btnKunciHpp = document.getElementById('btn-mode-kunci-hpp');
+            const btnRupiah = document.getElementById('btn-mode-rupiah');
+            const boxPersen = document.getElementById('input-mode-persen');
+            const boxKunciHpp = document.getElementById('input-mode-kunci-hpp');
+            const boxRupiah = document.getElementById('input-mode-rupiah');
+
+            const kelasAktif = 'py-2.5 px-2 rounded-xl text-[11px] font-bold border-2 border-emerald-600 bg-emerald-600 text-white transition leading-tight';
+            const kelasNonAktif = 'py-2.5 px-2 rounded-xl text-[11px] font-bold border-2 border-slate-200 bg-white text-slate-600 transition leading-tight';
+
+            btnPersen.className = mode === 'persen' ? kelasAktif : kelasNonAktif;
+            btnKunciHpp.className = mode === 'kunci-hpp' ? kelasAktif : kelasNonAktif;
+            btnRupiah.className = mode === 'rupiah' ? kelasAktif : kelasNonAktif;
+
+            boxPersen.classList.toggle('hidden', mode !== 'persen');
+            boxKunciHpp.classList.toggle('hidden', mode !== 'kunci-hpp');
+            boxRupiah.classList.toggle('hidden', mode !== 'rupiah');
+
+            hitungKalkulator();
+        }
+
+        function setPersenCepat(angka) {
+            document.getElementById('kalk-persen-untung').value = angka;
+            hitungKalkulator();
+        }
+
+        function setTargetHppCepat(angka) {
+            document.getElementById('kalk-target-hpp-persen').value = angka;
+            hitungKalkulator();
+        }
+
+        function hitungKalkulator() {
+            const resepId = document.getElementById('pilih-produk-kalkulator').value;
+            const resep = daftarResep.find(r => r.id === resepId);
+
+            if (!resep) {
+                document.getElementById('kalk-porsi').textContent = '0';
+                document.getElementById('kalk-modal-total').textContent = 'Rp 0';
+                document.getElementById('kalk-hpp-satuan').textContent = 'Rp 0';
+                document.getElementById('kalk-hpp-final').textContent = 'Rp 0';
+                document.getElementById('hasil-harga-jual').textContent = 'Rp 0';
+                document.getElementById('hasil-untung-rp').textContent = 'Rp 0';
+                document.getElementById('hasil-untung-persen').textContent = '0%';
+                return;
+            }
+
+            const totalModalResep = hitungTotalModalResep(resep);
+            const hppBahanPerPorsi = resep.porsi > 0 ? (totalModalResep / resep.porsi) : 0;
+            const biayaLain = parseAngkaRibuan(document.getElementById('kalk-biaya-lain').value);
+            const hppFinal = hppBahanPerPorsi + biayaLain;
+
+            document.getElementById('kalk-porsi').textContent = resep.porsi;
+            document.getElementById('kalk-modal-total').textContent = formatRupiah(totalModalResep);
+            document.getElementById('kalk-hpp-satuan').textContent = formatRupiah(hppBahanPerPorsi);
+            document.getElementById('kalk-hpp-final').textContent = formatRupiah(hppFinal);
+
+            let hargaJual = 0;
+            let untungRp = 0;
+            let untungPersen = 0;
+
+            if (modeUntung === 'persen') {
+                const persen = parseFloat(document.getElementById('kalk-persen-untung').value) || 0;
+                untungRp = hppFinal * (persen / 100);
+                hargaJual = hppFinal + untungRp;
+                untungPersen = persen;
+            } else if (modeUntung === 'kunci-hpp') {
+                const targetHppPersen = parseFloat(document.getElementById('kalk-target-hpp-persen').value) || 0;
+                const infoRasio = document.getElementById('info-rasio-hpp');
+                if (targetHppPersen > 0 && targetHppPersen <= 100) {
+                    hargaJual = hppFinal / (targetHppPersen / 100);
+                    untungRp = hargaJual - hppFinal;
+                    untungPersen = hppFinal > 0 ? ((untungRp / hppFinal) * 100) : 0;
+                    const sisaMargin = Math.round((100 - targetHppPersen) * 10) / 10;
+                    infoRasio.textContent = `Modal HPP: ${targetHppPersen}% • Margin kotor: ${sisaMargin}% dari harga jual`;
+                } else {
+                    hargaJual = 0;
+                    untungRp = 0;
+                    untungPersen = 0;
+                    infoRasio.textContent = 'Masukkan persentase HPP antara 1% sampai 99%';
+                }
+            } else {
+                hargaJual = parseAngkaRibuan(document.getElementById('kalk-harga-manual').value);
+                untungRp = hargaJual - hppFinal;
+                untungPersen = hppFinal > 0 ? ((untungRp / hppFinal) * 100) : 0;
+            }
+
+            document.getElementById('hasil-harga-jual').textContent = formatRupiah(hargaJual);
+            document.getElementById('hasil-untung-rp').textContent = formatRupiah(untungRp);
+            document.getElementById('hasil-untung-persen').textContent = `${Math.round(untungPersen * 10) / 10}%`;
+
+            const peringatanRugi = document.getElementById('peringatan-rugi');
+            if (hargaJual < hppFinal && hppFinal > 0) {
+                peringatanRugi.classList.remove('hidden');
+            } else {
+                peringatanRugi.classList.add('hidden');
+            }
+        }
+
+        // --- 6B. LOGIKA DAFTAR HARGA JUAL & DETEKSI UPDATE HPP ---
+        function getHppTerkiniByResepId(resepId, biayaLain = 0) {
+            const resep = daftarResep.find(r => r.id === resepId);
+            if (!resep) return null;
+            const totalModalResep = hitungTotalModalResep(resep);
+            const hppBahan = resep.porsi > 0 ? (totalModalResep / resep.porsi) : 0;
+            return hppBahan + (biayaLain || 0);
+        }
+
+        function simpanKeDaftarJual() {
+            const resepId = document.getElementById('pilih-produk-kalkulator').value;
+            const resep = daftarResep.find(r => r.id === resepId);
+            if (!resep) {
+                tampilkanToast('Pilih produk terlebih dahulu!', 'hapus');
+                return;
+            }
+
+            const biayaLain = parseAngkaRibuan(document.getElementById('kalk-biaya-lain').value);
+            const hppSaatIni = getHppTerkiniByResepId(resepId, biayaLain);
+            
+            let hargaJual = 0;
+            if (modeUntung === 'persen') {
+                const persen = parseFloat(document.getElementById('kalk-persen-untung').value) || 0;
+                hargaJual = hppSaatIni + (hppSaatIni * (persen / 100));
+            } else if (modeUntung === 'kunci-hpp') {
+                const targetHpp = parseFloat(document.getElementById('kalk-target-hpp-persen').value) || 0;
+                hargaJual = (targetHpp > 0 && targetHpp <= 100) ? (hppSaatIni / (targetHpp / 100)) : 0;
+            } else {
+                hargaJual = parseAngkaRibuan(document.getElementById('kalk-harga-manual').value);
+            }
+
+            if (hargaJual <= 0) {
+                tampilkanToast('Harga jual harus lebih dari Rp 0!', 'hapus');
+                return;
+            }
+
+            const existingIdx = daftarHargaJual.findIndex(item => item.resepId === resepId);
+            const dataItem = {
+                id: existingIdx !== -1 ? daftarHargaJual[existingIdx].id : 'dj_' + Date.now(),
+                resepId: resep.id,
+                namaProduk: resep.nama,
+                biayaLain: biayaLain,
+                hppTersimpan: Math.round(hppSaatIni * 100) / 100,
+                hargaJual: Math.round(hargaJual),
+                modeHitung: modeUntung,
+                tanggalSimpan: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+            };
+
+            if (existingIdx !== -1) {
+                daftarHargaJual[existingIdx] = dataItem;
+                tampilkanToast('Harga jual produk berhasil diperbarui!');
+            } else {
+                daftarHargaJual.unshift(dataItem);
+                tampilkanToast('Produk disimpan ke Daftar Harga Jual!');
+            }
+
+            simpanKeStorage();
+            gantiTab('daftar-jual');
+        }
+
+        function hitungProdukTerdampakHpp() {
+            let count = 0;
+            daftarHargaJual.forEach(item => {
+                const hppSekarang = getHppTerkiniByResepId(item.resepId, item.biayaLain);
+                if (hppSekarang !== null && Math.abs(Math.round(hppSekarang) - Math.round(item.hppTersimpan)) >= 1) {
+                    count++;
+                }
+            });
+            return count;
+        }
+
+        function cekNotifikasiPerubahanHpp() {
+            const jumlahBerubah = hitungProdukTerdampakHpp();
+            const badgeNav = document.getElementById('badge-nav-jual');
+            const bannerNotif = document.getElementById('banner-notif-hpp-berubah');
+            const teksNotif = document.getElementById('teks-notif-hpp-berubah');
+
+            if (jumlahBerubah > 0) {
+                if (badgeNav) badgeNav.classList.remove('hidden');
+                if (bannerNotif) {
+                    bannerNotif.classList.remove('hidden');
+                    teksNotif.textContent = `Ada ${jumlahBerubah} produk yang modal HPP-nya berubah karena update bahan baku/resep.`;
+                }
+            } else {
+                if (badgeNav) badgeNav.classList.add('hidden');
+                if (bannerNotif) bannerNotif.classList.add('hidden');
+            }
+        }
+
+        function hitungUlangDariDaftarJual(itemId) {
+            const item = daftarHargaJual.find(x => x.id === itemId);
+            if (!item) return;
+            gantiTab('kalkulator');
+            document.getElementById('pilih-produk-kalkulator').value = item.resepId;
+            document.getElementById('kalk-biaya-lain').value = Math.round(item.biayaLain || 0).toLocaleString('id-ID');
+            if (item.modeHitung) setModeUntung(item.modeHitung);
+            hitungKalkulator();
+            tampilkanToast('Silakan sesuaikan lalu simpan ulang harga jualnya.');
+        }
+
+        function hapusItemDaftarJual(itemId) {
+            daftarHargaJual = daftarHargaJual.filter(x => x.id !== itemId);
+            simpanKeStorage();
+            renderDaftarHargaJual();
+            tampilkanToast('Produk dihapus dari daftar harga jual.', 'hapus');
+        }
+
+        function renderDaftarHargaJual() {
+            cekNotifikasiPerubahanHpp();
+            const container = document.getElementById('list-daftar-jual');
+
+            if (daftarHargaJual.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-white rounded-2xl border border-dashed border-slate-300 space-y-2 px-4">
+                        <p class="text-slate-500 font-semibold text-sm">Belum ada harga jual yang disimpan.</p>
+                        <p class="text-slate-400 text-xs">Hitung harga jual di menu <b>3. Hitung</b>, lalu tekan tombol <b>Simpan ke Daftar Harga Jual</b>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = daftarHargaJual.map(item => {
+                const resepAda = daftarResep.find(r => r.id === item.resepId);
+                const hppSekarang = getHppTerkiniByResepId(item.resepId, item.biayaLain);
+                const hppValid = hppSekarang !== null ? hppSekarang : item.hppTersimpan;
+                const selisihHpp = Math.round(hppValid) - Math.round(item.hppTersimpan);
+                const adaPerubahanHpp = resepAda && Math.abs(selisihHpp) >= 1;
+                
+                const untungAktual = item.hargaJual - hppValid;
+                const persenUntungAktual = hppValid > 0 ? ((untungAktual / hppValid) * 100) : 0;
+                const porsiHppDariJual = item.hargaJual > 0 ? ((hppValid / item.hargaJual) * 100) : 0;
+
+                let bannerStatus = '';
+                if (!resepAda) {
+                    bannerStatus = `
+                        <div class="bg-slate-100 border border-slate-300 text-slate-700 text-xs p-2.5 rounded-xl flex items-center gap-2">
+                            <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+                            <span>Resep asli produk ini telah dihapus.</span>
+                        </div>
+                    `;
+                } else if (adaPerubahanHpp) {
+                    const naik = selisihHpp > 0;
+                    bannerStatus = `
+                        <div class="${naik ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-blue-50 border-blue-300 text-blue-900'} border text-xs p-3 rounded-xl space-y-1">
+                            <div class="flex items-center gap-1.5 font-extrabold">
+                                <i data-lucide="alert-circle" class="w-4 h-4 ${naik ? 'text-amber-600' : 'text-blue-600'} shrink-0"></i>
+                                <span>Notif Update Bahan: HPP ${naik ? 'Naik' : 'Turun'} ${formatRupiah(Math.abs(selisihHpp))}!</span>
+                            </div>
+                            <p class="text-[11px] opacity-90">
+                                Modal HPP lama: <b>${formatRupiah(item.hppTersimpan)}</b> ➔ Sekarang: <b>${formatRupiah(hppValid)}</b>
+                            </p>
+                        </div>
+                    `;
+                }
+
+                return `
+                <div class="bg-white rounded-2xl p-4 shadow-xs border-2 ${adaPerubahanHpp ? 'border-amber-400' : 'border-slate-200'} space-y-3">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <h3 class="font-extrabold text-base text-slate-800">${resepAda ? resepAda.nama : item.namaProduk}</h3>
+                            <span class="text-[11px] text-slate-400 block mt-0.5">Disimpan: ${item.tanggalSimpan}</span>
+                        </div>
+                        <div class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-right shrink-0">
+                            <span class="text-[10px] text-emerald-100 uppercase block font-semibold">Harga Jual</span>
+                            <span class="text-base font-extrabold">${formatRupiah(item.hargaJual)}</span>
+                        </div>
+                    </div>
+
+                    ${bannerStatus}
+
+                    <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs">
+                        <div>
+                            <span class="text-slate-400 block text-[11px]">Modal HPP Sekarang:</span>
+                            <span class="font-bold text-slate-800">${formatRupiah(hppValid)} <span class="text-[10px] text-slate-500">(${Math.round(porsiHppDariJual)}%)</span></span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-400 block text-[11px]">Laba Kotor:</span>
+                            <span class="font-extrabold ${untungAktual < 0 ? 'text-rose-600' : 'text-emerald-700'}">
+                                ${formatRupiah(untungAktual)} (${Math.round(persenUntungAktual)}%)
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="hitungUlangDariDaftarJual('${item.id}')" class="flex-1 ${adaPerubahanHpp ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'} font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>${adaPerubahanHpp ? 'Sesuaikan Harga Jual' : 'Hitung Ulang'}</span>
+                        </button>
+                        <button onclick="hapusItemDaftarJual('${item.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center transition" title="Hapus">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // --- 7. MODAL BANTUAN & HAPUS DATA DEMO ---
+        function bukaModalBantuan() {
+            document.getElementById('modal-bantuan').classList.remove('hidden');
+        }
+        function tutupModalBantuan() {
+            document.getElementById('modal-bantuan').classList.add('hidden');
+        }
+
+        function bukaModalHapusDemo() {
+            document.getElementById('modal-hapus-demo').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function tutupModalHapusDemo() {
+            document.getElementById('modal-hapus-demo').classList.add('hidden');
+        }
+        function konfirmasiHapusDataDemo() {
+            daftarBahan = [];
+            daftarResep = [];
+            daftarHargaJual = [];
+            simpanKeStorage();
+            renderDaftarBahan();
+            renderDaftarResep();
+            renderDaftarHargaJual();
+            muatOpsiKalkulator();
+            tutupModalHapusDemo();
+            tampilkanToast('Data demo berhasil dikosongkan! Silakan mulai isi data Anda.', 'hapus');
+        }
+
+        // --- INISIALISASI SAAT HALAMAN DIBUKA ---
+        window.onload = function() {
+            renderDaftarBahan();
+            renderDaftarResep();
+            renderDaftarHargaJual();
+            muatOpsiKalkulator();
+            cekNotifikasiPerubahanHpp();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
